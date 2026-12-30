@@ -54,15 +54,7 @@ struct ContentView: View {
                             }
                         }
                         .contextMenu {
-                            Button("Reveal in Finder") {
-                                revealInFinder(profile)
-                            }
-                            Button("Unfavorite") {
-                                toggleFavorite(id: profile.id)
-                            }
-                            Button("Delete", role: .destructive) {
-                                deleteProfileById(profile.id)
-                            }
+                            profileContextMenu(for: profile)
                         }
                     }
                 }
@@ -83,15 +75,7 @@ struct ContentView: View {
                         }
                     }
                     .contextMenu {
-                        Button("Reveal in Finder") {
-                            revealInFinder(profile)
-                        }
-                        Button(profile.isFavorite ? "Unfavorite" : "Favorite") {
-                            toggleFavorite(id: profile.id)
-                        }
-                        Button("Delete", role: .destructive) {
-                            deleteProfileById(profile.id)
-                        }
+                        profileContextMenu(for: profile)
                     }
                 }
                 .onDelete(perform: deleteProfile)
@@ -164,6 +148,19 @@ struct ContentView: View {
         profiles.filter { $0.isFavorite }
     }
 
+    @ViewBuilder
+    private func profileContextMenu(for profile: ScriptProfile) -> some View {
+        Button("Reveal in Finder") {
+            revealInFinder(profile)
+        }
+        Button(profile.isFavorite ? "Unfavorite" : "Favorite") {
+            toggleFavorite(id: profile.id)
+        }
+        Button("Delete", role: .destructive) {
+            deleteProfileById(profile.id)
+        }
+    }
+    
     func revealInFinder(_ profile: ScriptProfile) {
         let url = URL(fileURLWithPath: profile.scriptPath)
         NSWorkspace.shared.activateFileViewerSelecting([url])
