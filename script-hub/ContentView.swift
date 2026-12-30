@@ -569,7 +569,14 @@ struct AddProfileView: View {
                                 RoundedRectangle(cornerRadius: 7)
                                     .stroke(Color.red, lineWidth: (attemptedSubmit && scriptPath.isEmpty) ? 2 : 0)
                             )
-                        Button("Browse") { if let url = selectFile(["py"]) { scriptPath = url.path } }
+                        Button("Browse") {
+                            if let url = selectFile(["py"]) {
+                                scriptPath = url.path
+                                if pythonPath.isEmpty, let detected = detectPythonPath(near: url) {
+                                    pythonPath = detected
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -590,6 +597,27 @@ struct AddProfileView: View {
             }
         }
         .padding()
+    }
+    
+    func detectPythonPath(near scriptURL: URL) -> String? {
+        let fm = FileManager.default
+        let scriptDir = scriptURL.deletingLastPathComponent()
+        let searchDirs = [scriptDir, scriptDir.deletingLastPathComponent()]
+        let candidates = [
+            "venv/bin/python3",
+            "venv/bin/python",
+            ".venv/bin/python3",
+            ".venv/bin/python"
+        ]
+        for dir in searchDirs {
+            for relative in candidates {
+                let candidate = dir.appendingPathComponent(relative).path
+                if fm.isExecutableFile(atPath: candidate) {
+                    return candidate
+                }
+            }
+        }
+        return nil
     }
     
     func selectFile(_ types: [String]? = nil) -> URL? {
