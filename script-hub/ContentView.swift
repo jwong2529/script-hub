@@ -618,20 +618,6 @@ private struct ProfileFormFields: View {
                 )
             
             VStack(alignment: .leading) {
-                Text("Python Path:").font(.caption)
-                HStack {
-                    TextField("...", text: $pythonPath)
-                        .textFieldStyle(.roundedBorder)
-                        .padding(1)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color.red, lineWidth: (attemptedSubmit && pythonPath.isEmpty) ? 2 : 0)
-                        )
-                    Button("Browse") { if let url = selectFile() { pythonPath = url.path } }
-                }
-            }
-            
-            VStack(alignment: .leading) {
                 Text("Script Path (.py):").font(.caption)
                 HStack {
                     TextField("...", text: $scriptPath)
@@ -649,6 +635,20 @@ private struct ProfileFormFields: View {
                             }
                         }
                     }
+                }
+            }
+            
+            VStack(alignment: .leading) {
+                Text("Python Path:").font(.caption)
+                HStack {
+                    TextField("...", text: $pythonPath)
+                        .textFieldStyle(.roundedBorder)
+                        .padding(1)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(Color.red, lineWidth: (attemptedSubmit && pythonPath.isEmpty) ? 2 : 0)
+                        )
+                    Button("Browse") { if let url = selectFile() { pythonPath = url.path } }
                 }
             }
         }
