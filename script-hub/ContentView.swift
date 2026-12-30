@@ -178,7 +178,11 @@ struct ContentView: View {
     }
     
     func deleteProfile(at offsets: IndexSet) {
+        let deletedIds = offsets.map { profiles[$0].id.uuidString }
         profiles.remove(atOffsets: offsets)
+        if let sel = selectedProfileId, deletedIds.contains(where: { sel.contains($0) }) {
+            selectedProfileId = nil
+        }
     }
     
     func loadProfiles() {
