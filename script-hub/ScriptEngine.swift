@@ -16,6 +16,7 @@ class ScriptEngine: ObservableObject {
     
     private var process: Process?
     private var inputPipe: Pipe?
+    private var outputPipe: Pipe?
     
     private var outputBuffer: String = ""
     private var timer: Timer?
@@ -27,14 +28,18 @@ class ScriptEngine: ObservableObject {
     }
     
     func startScript(pythonPath: String, scriptPath: String) {
-        self.outputLog = [] // Clear log
+        self.outputLog = []
+        self.outputBuffer = ""
         self.configError = nil
-        self.timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            self?.flushBuffer()
-        }
+        cleanupResources()
+        
         guard !pythonPath.isEmpty, !scriptPath.isEmpty else {
             self.configError = "Paths are missing."
             return
+        }
+        
+        self.timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.flushBuffer()
         }
         
         self.process = Process()
@@ -54,6 +59,7 @@ class ScriptEngine: ObservableObject {
         self.process?.environment = env
         
         let outputPipe = Pipe()
+        self.outputPipe = outputPipe
         self.inputPipe = Pipe()
         
         self.process?.standardOutput = outputPipe
@@ -72,8 +78,7 @@ class ScriptEngine: ObservableObject {
         self.process?.terminationHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 self?.flushBuffer()
-                self?.timer?.invalidate()
-                self?.timer = nil
+                self?.cleanupResources()
                 self?.isRunning = false
                 self?.outputLog.append(LogMessage(text: "\n[Process Finished]", isUser: false))
             }
@@ -83,8 +88,18 @@ class ScriptEngine: ObservableObject {
             try self.process?.run()
             self.isRunning = true
         } catch {
+            self.cleanupResources()
             self.configError = "Failed to run: \(error.localizedDescription)"
         }
+    }
+    
+    private func cleanupResources() {
+        timer?.invalidate()
+        timer = nil
+        outputPipe?.fileHandleForReading.readabilityHandler = nil
+        try? inputPipe?.fileHandleForWriting.close()
+        inputPipe = nil
+        outputPipe = nil
     }
     
     private func flushBuffer() {
@@ -96,8 +111,9 @@ class ScriptEngine: ObservableObject {
     
     func sendInput(_ input: String) {
         let stringToSend = input + "\n"
-        guard let data = stringToSend.data(using: .utf8) else { return }
-        self.inputPipe?.fileHandleForWriting.write(data)
+        guard let inputPipe = self.inputPipe,
+              let data = stringToSend.data(using: .utf8) else { return }
+        try? inputPipe.fileHandleForWriting.write(contentsOf: data)
         
         let visualLog = input.isEmpty ? "⏎" : input
         
