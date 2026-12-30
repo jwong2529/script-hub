@@ -19,12 +19,12 @@ struct AnsiText: View {
     static func parseAnsi(_ input: String, fontSize: Double) -> AttributedString {
         var finalString = AttributedString("")
         
-        let standardFont = Font.system(size: fontSize, weight: .regular, design: .monospaced)
-        let boldFont = Font.system(size: fontSize, weight: .bold, design: .monospaced)
+        let standardFont = Theme.Typography.terminal(size: fontSize)
+        let boldFont = Theme.Typography.terminal(size: fontSize, bold: true)
         
         var currentContainer = AttributeContainer()
         currentContainer.font = standardFont
-        currentContainer.foregroundColor = .primary
+        currentContainer.foregroundColor = Theme.Colors.primary
         
         let segments = input.components(separatedBy: "\u{001B}[")
         
@@ -56,12 +56,12 @@ struct AnsiText: View {
                     switch code {
                     case "0", "":
                         currentContainer = AttributeContainer()
-                        currentContainer.foregroundColor = .primary
+                        currentContainer.foregroundColor = Theme.Colors.primary
                         currentContainer.font = standardFont
                     case "1":
                         currentContainer.font = boldFont
                     case "2":
-                        currentContainer.foregroundColor = .secondary
+                        currentContainer.foregroundColor = Theme.Colors.secondary
                     case "4":
                         currentContainer.underlineStyle = .single
                     case "22":
@@ -69,21 +69,21 @@ struct AnsiText: View {
                     case "24":
                         currentContainer.underlineStyle = nil
                     case "30", "90":
-                        currentContainer.foregroundColor = .gray
+                        currentContainer.foregroundColor = Theme.Colors.ansiGray
                     case "31", "91":
-                        currentContainer.foregroundColor = .red
+                        currentContainer.foregroundColor = Theme.Colors.ansiRed
                     case "32", "92":
-                        currentContainer.foregroundColor = .green
+                        currentContainer.foregroundColor = Theme.Colors.ansiGreen
                     case "33", "93":
-                        currentContainer.foregroundColor = .yellow
+                        currentContainer.foregroundColor = Theme.Colors.ansiYellow
                     case "34", "94":
-                        currentContainer.foregroundColor = .blue
+                        currentContainer.foregroundColor = Theme.Colors.ansiBlue
                     case "35", "95":
-                        currentContainer.foregroundColor = .purple
+                        currentContainer.foregroundColor = Theme.Colors.ansiMagenta
                     case "36", "96":
-                        currentContainer.foregroundColor = .cyan
+                        currentContainer.foregroundColor = Theme.Colors.ansiCyan
                     case "37", "97", "39":
-                        currentContainer.foregroundColor = .primary
+                        currentContainer.foregroundColor = Theme.Colors.primary
                     default:
                         break
                     }

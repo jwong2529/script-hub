@@ -50,7 +50,7 @@ struct ContentView: View {
                         NavigationLink(value: "fav_" + profile.id.uuidString) {
                             HStack {
                                 Label(profile.name, systemImage: "star.fill")
-                                    .foregroundColor(.yellow)
+                                    .foregroundColor(Theme.Colors.favorite)
                             }
                         }
                         .contextMenu {
@@ -70,7 +70,7 @@ struct ContentView: View {
                             if profile.isFavorite {
                                 Image(systemName: "star.fill")
                                     .font(.caption2)
-                                    .foregroundColor(.yellow)
+                                    .foregroundColor(Theme.Colors.favorite)
                             }
                         }
                     }
@@ -82,7 +82,7 @@ struct ContentView: View {
                 .onMove(perform: moveAction)
             }
         }
-        .navigationSplitViewColumnWidth(min: 200, ideal: 250)
+        .navigationSplitViewColumnWidth(min: Theme.Size.sidebarMinWidth, ideal: Theme.Size.sidebarIdealWidth)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(action: { showAddSheet = true }) {
@@ -115,33 +115,33 @@ struct ContentView: View {
                     showAddSheet = true
                 }
             } else {
-                VStack(spacing: 16) {
+                VStack(spacing: Theme.Spacing.lg) {
                     Image(nsImage: NSApplication.shared.applicationIconImage)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(width: 120, height: 120)
+                        .frame(width: Theme.Size.emptyStateIcon, height: Theme.Size.emptyStateIcon)
                         .grayscale(1.0)
                         .opacity(0.08)
                     
                     Text("Select a tool to start")
-                        .font(.system(size: 20, weight: .medium, design: .rounded))
-                        .foregroundColor(.secondary)
+                        .font(Theme.Typography.emptyStateTitle)
+                        .foregroundColor(Theme.Colors.secondary)
                         .opacity(0.6)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(x: 110)
-                .background(Color(NSColor.windowBackgroundColor))
+                .offset(x: Theme.Size.emptyStateOffsetX)
+                .background(Theme.Colors.windowBackground)
                 .ignoresSafeArea()
             }
         }
         .onAppear(perform: loadProfiles)
         .sheet(isPresented: $showAddSheet) {
             AddProfileView(profiles: $profiles, isPresented: $showAddSheet)
-                .frame(width: 500)
+                .frame(width: Theme.Size.modalWidth)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onChange(of: profiles) { saveProfiles() }
-        .frame(minWidth: 500, maxWidth: .infinity, minHeight: 400, maxHeight: .infinity)
+        .frame(minWidth: Theme.Size.minWindowWidth, maxWidth: .infinity, minHeight: Theme.Size.minWindowHeight, maxHeight: .infinity)
     }
     
     var favorites: [ScriptProfile] {
@@ -223,7 +223,7 @@ struct TerminalSessionView: View {
     @State private var didCopyLog = false
     @State private var copyResetWorkItem: DispatchWorkItem?
     private let bottomID = "BottomAnchor"
-    @AppStorage("terminalFontSize") private var fontSize: Double = 12.0
+    @AppStorage("terminalFontSize") private var fontSize: Double = Theme.Size.defaultFontSize
     
     var body: some View {
         VStack(spacing: 0) {
@@ -233,9 +233,9 @@ struct TerminalSessionView: View {
                 // Compact Header 
                 headerView(compact: true)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color(NSColor.windowBackgroundColor))
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.vertical, Theme.Spacing.md)
+            .background(Theme.Colors.windowBackground)
             .sheet(isPresented: $showSettings) {
                 EditProfileView(profile: $profile, isPresented: $showSettings, onDelete: onDelete)
             }
@@ -243,25 +243,25 @@ struct TerminalSessionView: View {
             Divider()
             
             if let configError = engine.configError {
-                HStack(spacing: 8) {
+                HStack(spacing: Theme.Spacing.sm) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.red)
+                        .foregroundColor(Theme.Colors.destructive)
                     Text(configError)
                         .font(.subheadline)
-                        .foregroundColor(.primary)
+                        .foregroundColor(Theme.Colors.primary)
                         .textSelection(.enabled)
                     Spacer()
                     Button(action: { engine.configError = nil }) {
                         Image(systemName: "xmark")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Theme.Colors.secondary)
                     }
                     .buttonStyle(.plain)
                     .help("Dismiss error")
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(Color.red.opacity(0.1))
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.vertical, Theme.Spacing.sm)
+                .background(Theme.Colors.errorBannerBackground)
                 
                 Divider()
             }
@@ -275,14 +275,14 @@ struct TerminalSessionView: View {
                                     HStack {
                                         Spacer()
                                         Text(message.text)
-                                            .font(.system(size: fontSize, weight: .regular, design: .monospaced))
-                                            .foregroundColor(.white)
-                                            .padding(8)
-                                            .background(Color.blue)
-                                            .cornerRadius(8)
+                                            .font(Theme.Typography.terminal(size: fontSize))
+                                            .foregroundColor(Theme.Colors.userBubbleText)
+                                            .padding(Theme.Spacing.sm)
+                                            .background(Theme.Colors.userBubbleBackground)
+                                            .cornerRadius(Theme.Radius.bubble)
                                             .textSelection(.enabled)
                                     }
-                                    .padding(.vertical, 4)
+                                    .padding(.vertical, Theme.Spacing.xs)
                                 } else {
                                     AnsiText(text: message.text, fontSize: fontSize)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -309,10 +309,10 @@ struct TerminalSessionView: View {
             
             Divider()
             
-            HStack(alignment: .bottom, spacing: 12) {
+            HStack(alignment: .bottom, spacing: Theme.Spacing.md) {
                 TextField("Command...", text: $userInput, axis: .vertical)
                     .textFieldStyle(.plain)
-                    .font(.system(.body, design: .monospaced))
+                    .font(Theme.Typography.input)
                     .focused($isInputFocused)
                     .disabled(!engine.isRunning)
                     .lineLimit(1...8)
@@ -331,19 +331,19 @@ struct TerminalSessionView: View {
                     .onKeyPress(.downArrow) {
                         navigateHistory(direction: 1)
                     }
-                    .frame(minHeight: 24)
+                    .frame(minHeight: Theme.Size.inputMinHeight)
                 
                 Button(action: submitCommand) {
                     Image(systemName: "paperplane.fill")
                         .font(.title3)
-                        .foregroundColor(canSubmit ? .blue : .gray)
+                        .foregroundColor(canSubmit ? Theme.Colors.sendActive : Theme.Colors.sendInactive)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSubmit)
                 .padding(.bottom, 5)
             }
-            .padding(12)
-            .background(Color(NSColor.controlBackgroundColor))
+            .padding(Theme.Spacing.md)
+            .background(Theme.Colors.inputBackground)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -376,20 +376,20 @@ struct TerminalSessionView: View {
                 .fontWeight(.semibold)
                 .lineLimit(1)
             
-            Spacer(minLength: 8)
+            Spacer(minLength: Theme.Spacing.sm)
             
-            HStack(spacing: compact ? 8 : 16) {
+            HStack(spacing: compact ? Theme.Spacing.sm : Theme.Spacing.lg) {
                 if engine.isRunning {
-                    HStack(spacing: compact ? 4 : 8) {
+                    HStack(spacing: compact ? Theme.Spacing.xs : Theme.Spacing.sm) {
                         if !compact {
-                            HStack(spacing: 4) {
-                                Circle().fill(Color.green).frame(width: 8, height: 8)
+                            HStack(spacing: Theme.Spacing.xs) {
+                                Circle().fill(Theme.Colors.statusLive).frame(width: Theme.Size.statusDot, height: Theme.Size.statusDot)
                                 Text("Live")
                                     .font(.subheadline)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(Theme.Colors.secondary)
                             }
                         } else {
-                            Circle().fill(Color.green).frame(width: 8, height: 8)
+                            Circle().fill(Theme.Colors.statusLive).frame(width: Theme.Size.statusDot, height: Theme.Size.statusDot)
                         }
                         
                         Button(action: {
@@ -397,22 +397,22 @@ struct TerminalSessionView: View {
                         }) {
                             Image(systemName: "stop.circle.fill")
                                 .font(.title2)
-                                .foregroundColor(.red)
+                                .foregroundColor(Theme.Colors.destructive)
                                 .help("Stop Script (Cmd + .)")
                         }
                         .buttonStyle(.plain)
                     }
                 } else {
-                    HStack(spacing: compact ? 4 : 8) {
+                    HStack(spacing: compact ? Theme.Spacing.xs : Theme.Spacing.sm) {
                         if !compact {
-                            HStack(spacing: 4) {
-                                Circle().fill(Color.gray).frame(width: 8, height: 8)
+                            HStack(spacing: Theme.Spacing.xs) {
+                                Circle().fill(Theme.Colors.statusInactive).frame(width: Theme.Size.statusDot, height: Theme.Size.statusDot)
                                 Text("Inactive")
                                     .font(.subheadline)
-                                    .foregroundColor(Color(NSColor.tertiaryLabelColor))
+                                    .foregroundColor(Theme.Colors.tertiaryLabel)
                             }
                         } else {
-                            Circle().fill(Color.gray).frame(width: 8, height: 8)
+                            Circle().fill(Theme.Colors.statusInactive).frame(width: Theme.Size.statusDot, height: Theme.Size.statusDot)
                         }
                         
                         Button {
@@ -431,12 +431,12 @@ struct TerminalSessionView: View {
                 }
                 
                 if !compact {
-                    Divider().frame(height: 16)
+                    Divider().frame(height: Theme.Size.dividerHeight)
                 }
                 
                 Button(action: copyOutputLog) {
                     Image(systemName: didCopyLog ? "checkmark" : "doc.on.doc")
-                        .foregroundColor(didCopyLog ? .green : .secondary)
+                        .foregroundColor(didCopyLog ? Theme.Colors.copyConfirmed : Theme.Colors.secondary)
                         .font(compact ? .headline : .title3)
                 }
                 .buttonStyle(.plain)
@@ -447,7 +447,7 @@ struct TerminalSessionView: View {
                     engine.outputLog.removeAll()
                 }) {
                     Image(systemName: "trash")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.Colors.secondary)
                         .font(compact ? .headline : .title3)
                 }
                 .buttonStyle(.plain)
@@ -456,14 +456,14 @@ struct TerminalSessionView: View {
                 
                 Button(action: { showSettings = true }) {
                     Image(systemName: "gearshape.fill")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Theme.Colors.secondary)
                         .font(compact ? .headline : .title3)
                 }
                 .buttonStyle(.plain)
                 .help("Settings (Cmd + ,)")
                 
             }
-            .frame(minHeight: 32)
+            .frame(minHeight: Theme.Size.headerMinHeight)
         }
     }
     private func scrollToBottom(proxy: ScrollViewProxy, delay: Double = 0.05) {
@@ -608,13 +608,13 @@ private struct ProfileFormFields: View {
     var namePlaceholder: String = "Tool Name (e.g. GCal Manager)"
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             TextField(namePlaceholder, text: $name)
                 .textFieldStyle(.roundedBorder)
                 .padding(1)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 7)
-                        .stroke(Color.red, lineWidth: (attemptedSubmit && name.isEmpty) ? 2 : 0)
+                    RoundedRectangle(cornerRadius: Theme.Radius.field)
+                        .stroke(Theme.Colors.destructive, lineWidth: (attemptedSubmit && name.isEmpty) ? Theme.Size.validationStroke : 0)
                 )
             
             VStack(alignment: .leading) {
@@ -624,8 +624,8 @@ private struct ProfileFormFields: View {
                         .textFieldStyle(.roundedBorder)
                         .padding(1)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color.red, lineWidth: (attemptedSubmit && scriptPath.isEmpty) ? 2 : 0)
+                            RoundedRectangle(cornerRadius: Theme.Radius.field)
+                                .stroke(Theme.Colors.destructive, lineWidth: (attemptedSubmit && scriptPath.isEmpty) ? Theme.Size.validationStroke : 0)
                         )
                     Button("Browse") {
                         if let url = selectFile(["py"]) {
@@ -645,8 +645,8 @@ private struct ProfileFormFields: View {
                         .textFieldStyle(.roundedBorder)
                         .padding(1)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color.red, lineWidth: (attemptedSubmit && pythonPath.isEmpty) ? 2 : 0)
+                            RoundedRectangle(cornerRadius: Theme.Radius.field)
+                                .stroke(Theme.Colors.destructive, lineWidth: (attemptedSubmit && pythonPath.isEmpty) ? Theme.Size.validationStroke : 0)
                         )
                     Button("Browse") { if let url = selectFile() { pythonPath = url.path } }
                 }
@@ -678,12 +678,12 @@ struct AddProfileView: View {
                     isFavorite.toggle()
                 } label: {
                     Image(systemName: isFavorite ? "star.fill" : "star")
-                        .foregroundColor(isFavorite ? .yellow : .secondary)
+                        .foregroundColor(isFavorite ? Theme.Colors.favorite : Theme.Colors.secondary)
                         .font(.title3)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.bottom, 16)
+            .padding(.bottom, Theme.Spacing.lg)
             
             ProfileFormFields(
                 name: $name,
@@ -691,7 +691,7 @@ struct AddProfileView: View {
                 scriptPath: $scriptPath,
                 attemptedSubmit: attemptedSubmit
             )
-            .padding(.bottom, 20)
+            .padding(.bottom, Theme.Spacing.xl)
             HStack {
                 Button("Cancel") { isPresented = false }
                 Spacer()
@@ -726,7 +726,7 @@ struct EditProfileView: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             HStack(alignment: .center) {
                 Text("Edit Tool")
                     .font(.title2.weight(.bold))
@@ -735,7 +735,7 @@ struct EditProfileView: View {
                     draftProfile.isFavorite.toggle()
                 } label: {
                     Image(systemName: draftProfile.isFavorite ? "star.fill" : "star")
-                        .foregroundColor(draftProfile.isFavorite ? .yellow : .secondary)
+                        .foregroundColor(draftProfile.isFavorite ? Theme.Colors.favorite : Theme.Colors.secondary)
                         .font(.title2)
                 }
                 .buttonStyle(.plain)
@@ -773,7 +773,7 @@ struct EditProfileView: View {
             }
         }
         .padding()
-        .frame(width: 500)
+        .frame(width: Theme.Size.modalWidth)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -10,20 +10,20 @@ struct WelcomeView: View {
     var onAddTool: () -> Void
     
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Theme.Spacing.xl) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
-                .font(.system(size: 60))
-                .foregroundColor(.blue)
+                .font(Theme.Typography.welcomeIcon)
+                .foregroundColor(Theme.Colors.welcomeIcon)
                 .opacity(0.8)
             
-            VStack(spacing: 8) {
+            VStack(spacing: Theme.Spacing.sm) {
                 Text("Welcome to Script Hub")
                     .font(.title)
                     .fontWeight(.bold)
                 
                 Text("Run your interactive Python tools in a clean, native interface.\nCreated by Janice Wong.")
                     .multilineTextAlignment(.center)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Theme.Colors.secondary)
                     .font(.body)
             }
             

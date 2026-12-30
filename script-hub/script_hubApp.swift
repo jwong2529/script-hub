@@ -18,7 +18,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 struct script_hubApp: App {
     
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @AppStorage("terminalFontSize") private var fontSize: Double = 12.0
+    @AppStorage("terminalFontSize") private var fontSize: Double = Theme.Size.defaultFontSize
     
     
     var body: some Scene {
@@ -31,17 +31,17 @@ struct script_hubApp: App {
             
             CommandGroup(replacing: .textFormatting) {
                 Button("Increase Font Size") {
-                    fontSize = min(fontSize + 1, 36)
+                    fontSize = min(fontSize + 1, Theme.Size.maxFontSize)
                 }
                 .keyboardShortcut("+", modifiers: .command)
                 
                 Button("Decrease Font Size") {
-                    fontSize = max(fontSize - 1, 8)
+                    fontSize = max(fontSize - 1, Theme.Size.minFontSize)
                 }
                 .keyboardShortcut("-", modifiers: .command)
                 
                 Button("Default Size") {
-                    fontSize = 12
+                    fontSize = Theme.Size.defaultFontSize
                 }
                 .keyboardShortcut("0", modifiers: .command)
             }
