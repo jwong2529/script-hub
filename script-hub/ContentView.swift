@@ -54,6 +54,9 @@ struct ContentView: View {
                             }
                         }
                         .contextMenu {
+                            Button("Reveal in Finder") {
+                                revealInFinder(profile)
+                            }
                             Button("Unfavorite") {
                                 toggleFavorite(id: profile.id)
                             }
@@ -80,6 +83,9 @@ struct ContentView: View {
                         }
                     }
                     .contextMenu {
+                        Button("Reveal in Finder") {
+                            revealInFinder(profile)
+                        }
                         Button(profile.isFavorite ? "Unfavorite" : "Favorite") {
                             toggleFavorite(id: profile.id)
                         }
@@ -159,6 +165,11 @@ struct ContentView: View {
         profiles.filter { $0.isFavorite }
     }
 
+    func revealInFinder(_ profile: ScriptProfile) {
+        let url = URL(fileURLWithPath: profile.scriptPath)
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+    
     func toggleFavorite(id: UUID) {
         if let index = profiles.firstIndex(where: { $0.id == id }) {
             profiles[index].isFavorite.toggle()
@@ -213,6 +224,7 @@ struct TerminalSessionView: View {
     @State private var draftInput = ""
     @FocusState private var isInputFocused: Bool
     @State private var showSettings = false
+    @State private var didCopyLog = false
     private let bottomID = "BottomAnchor"
     @AppStorage("terminalFontSize") private var fontSize: Double = 12.0
     
@@ -419,6 +431,15 @@ struct TerminalSessionView: View {
                     Divider().frame(height: 16)
                 }
                 
+                Button(action: copyOutputLog) {
+                    Image(systemName: didCopyLog ? "checkmark" : "doc.on.doc")
+                        .foregroundColor(didCopyLog ? .green : .secondary)
+                        .font(compact ? .headline : .title3)
+                }
+                .buttonStyle(.plain)
+                .disabled(engine.outputLog.isEmpty)
+                .help("Copy Console Output")
+                
                 Button(action: {
                     engine.outputLog.removeAll()
                 }) {
@@ -452,6 +473,23 @@ struct TerminalSessionView: View {
     
     private var canSubmit: Bool {
         engine.isRunning
+    }
+    
+    private func copyOutputLog() {
+        let plainText = engine.outputLog.map { message -> String in
+            if message.isUser {
+                return message.text
+            }
+            return String(AnsiText.parseAnsi(message.text, fontSize: fontSize).characters)
+        }.joined(separator: "\n")
+        
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(plainText, forType: .string)
+        
+        didCopyLog = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            didCopyLog = false
+        }
     }
     
     private func navigateHistory(direction: Int) -> KeyPress.Result {
