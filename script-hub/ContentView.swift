@@ -550,6 +550,111 @@ struct TerminalSessionView: View {
     }
 }
 
+private func selectFile(_ types: [String]? = nil) -> URL? {
+    let dialog = NSOpenPanel()
+    dialog.canChooseFiles = true
+    if let types = types { dialog.allowedContentTypes = types.compactMap { UTType(filenameExtension: $0) } }
+    return dialog.runModal() == .OK ? dialog.url : nil
+}
+
+private func detectPythonPath(near scriptURL: URL) -> String? {
+    let fm = FileManager.default
+    let commonNames = ["venv", ".venv", "env", ".env"]
+    let pythonBins = ["bin/python3", "bin/python"]
+    
+    var currentDir = scriptURL.deletingLastPathComponent()
+    for _ in 0..<4 {
+        for name in commonNames {
+            for bin in pythonBins {
+                let candidate = currentDir.appendingPathComponent(name).appendingPathComponent(bin).path
+                if fm.isExecutableFile(atPath: candidate) {
+                    return candidate
+                }
+            }
+        }
+        
+        if let children = try? fm.contentsOfDirectory(
+            at: currentDir,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: []
+        ) {
+            for child in children {
+                let isDir = (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                guard isDir else { continue }
+                let cfgPath = child.appendingPathComponent("pyvenv.cfg").path
+                guard fm.fileExists(atPath: cfgPath) else { continue }
+                for bin in pythonBins {
+                    let candidate = child.appendingPathComponent(bin).path
+                    if fm.isExecutableFile(atPath: candidate) {
+                        return candidate
+                    }
+                }
+            }
+        }
+        
+        let parent = currentDir.deletingLastPathComponent()
+        if parent.path == currentDir.path { break }
+        currentDir = parent
+    }
+    
+    return nil
+}
+
+private struct ProfileFormFields: View {
+    @Binding var name: String
+    @Binding var pythonPath: String
+    @Binding var scriptPath: String
+    var attemptedSubmit: Bool
+    var namePlaceholder: String = "Tool Name (e.g. GCal Manager)"
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TextField(namePlaceholder, text: $name)
+                .textFieldStyle(.roundedBorder)
+                .padding(1)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7)
+                        .stroke(Color.red, lineWidth: (attemptedSubmit && name.isEmpty) ? 2 : 0)
+                )
+            
+            VStack(alignment: .leading) {
+                Text("Python Path:").font(.caption)
+                HStack {
+                    TextField("...", text: $pythonPath)
+                        .textFieldStyle(.roundedBorder)
+                        .padding(1)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(Color.red, lineWidth: (attemptedSubmit && pythonPath.isEmpty) ? 2 : 0)
+                        )
+                    Button("Browse") { if let url = selectFile() { pythonPath = url.path } }
+                }
+            }
+            
+            VStack(alignment: .leading) {
+                Text("Script Path (.py):").font(.caption)
+                HStack {
+                    TextField("...", text: $scriptPath)
+                        .textFieldStyle(.roundedBorder)
+                        .padding(1)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(Color.red, lineWidth: (attemptedSubmit && scriptPath.isEmpty) ? 2 : 0)
+                        )
+                    Button("Browse") {
+                        if let url = selectFile(["py"]) {
+                            scriptPath = url.path
+                            if pythonPath.isEmpty, let detected = detectPythonPath(near: url) {
+                                pythonPath = detected
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct AddProfileView: View {
     @Binding var profiles: [ScriptProfile]
     @Binding var isPresented: Bool
@@ -580,50 +685,12 @@ struct AddProfileView: View {
             }
             .padding(.bottom, 16)
             
-            VStack(alignment: .leading, spacing: 12) {
-                TextField("Tool Name (e.g. GCal Manager)", text: $name)
-                    .textFieldStyle(.roundedBorder)
-                    .padding(1)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7)
-                            .stroke(Color.red, lineWidth: (attemptedSubmit && name.isEmpty) ? 2 : 0)
-                    )
-                
-                VStack(alignment: .leading) {
-                    Text("Python Path:").font(.caption)
-                    HStack {
-                        TextField("...", text: $pythonPath)
-                            .textFieldStyle(.roundedBorder)
-                            .padding(1)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 7)
-                                    .stroke(Color.red, lineWidth: (attemptedSubmit && pythonPath.isEmpty) ? 2 : 0)
-                            )
-                        Button("Browse") { if let url = selectFile() { pythonPath = url.path } }
-                    }
-                }
-                
-                VStack(alignment: .leading) {
-                    Text("Script Path (.py):").font(.caption)
-                    HStack {
-                        TextField("...", text: $scriptPath)
-                            .textFieldStyle(.roundedBorder)
-                            .padding(1)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 7)
-                                    .stroke(Color.red, lineWidth: (attemptedSubmit && scriptPath.isEmpty) ? 2 : 0)
-                            )
-                        Button("Browse") {
-                            if let url = selectFile(["py"]) {
-                                scriptPath = url.path
-                                if pythonPath.isEmpty, let detected = detectPythonPath(near: url) {
-                                    pythonPath = detected
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ProfileFormFields(
+                name: $name,
+                pythonPath: $pythonPath,
+                scriptPath: $scriptPath,
+                attemptedSubmit: attemptedSubmit
+            )
             .padding(.bottom, 20)
             HStack {
                 Button("Cancel") { isPresented = false }
@@ -641,56 +708,6 @@ struct AddProfileView: View {
             }
         }
         .padding()
-    }
-    
-    func detectPythonPath(near scriptURL: URL) -> String? {
-        let fm = FileManager.default
-        let commonNames = ["venv", ".venv", "env", ".env"]
-        let pythonBins = ["bin/python3", "bin/python"]
-        
-        var currentDir = scriptURL.deletingLastPathComponent()
-        for _ in 0..<4 {
-            for name in commonNames {
-                for bin in pythonBins {
-                    let candidate = currentDir.appendingPathComponent(name).appendingPathComponent(bin).path
-                    if fm.isExecutableFile(atPath: candidate) {
-                        return candidate
-                    }
-                }
-            }
-            
-            if let children = try? fm.contentsOfDirectory(
-                at: currentDir,
-                includingPropertiesForKeys: [.isDirectoryKey],
-                options: []
-            ) {
-                for child in children {
-                    let isDir = (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                    guard isDir else { continue }
-                    let cfgPath = child.appendingPathComponent("pyvenv.cfg").path
-                    guard fm.fileExists(atPath: cfgPath) else { continue }
-                    for bin in pythonBins {
-                        let candidate = child.appendingPathComponent(bin).path
-                        if fm.isExecutableFile(atPath: candidate) {
-                            return candidate
-                        }
-                    }
-                }
-            }
-            
-            let parent = currentDir.deletingLastPathComponent()
-            if parent.path == currentDir.path { break }
-            currentDir = parent
-        }
-        
-        return nil
-    }
-    
-    func selectFile(_ types: [String]? = nil) -> URL? {
-        let dialog = NSOpenPanel()
-        dialog.canChooseFiles = true
-        if let types = types { dialog.allowedContentTypes = types.compactMap { UTType(filenameExtension: $0) } }
-        return dialog.runModal() == .OK ? dialog.url : nil
     }
 }
 
@@ -725,41 +742,13 @@ struct EditProfileView: View {
                 .help(draftProfile.isFavorite ? "Remove from Favorites" : "Add to Favorites")
             }
             
-            TextField("Name", text: $draftProfile.name)
-                .textFieldStyle(.roundedBorder)
-                .padding(1)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7)
-                        .stroke(Color.red, lineWidth: (attemptedSubmit && draftProfile.name.isEmpty) ? 2 : 0)
-                )
-            
-            VStack(alignment: .leading) {
-                Text("Python Path:").font(.caption)
-                HStack {
-                    TextField("...", text: $draftProfile.pythonPath)
-                        .textFieldStyle(.roundedBorder)
-                        .padding(1)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color.red, lineWidth: (attemptedSubmit && draftProfile.pythonPath.isEmpty) ? 2 : 0)
-                        )
-                    Button("Browse") { if let url = selectFile() { draftProfile.pythonPath = url.path } }
-                }
-            }
-            
-            VStack(alignment: .leading) {
-                Text("Script Path:").font(.caption)
-                HStack {
-                    TextField("...", text: $draftProfile.scriptPath)
-                        .textFieldStyle(.roundedBorder)
-                        .padding(1)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color.red, lineWidth: (attemptedSubmit && draftProfile.scriptPath.isEmpty) ? 2 : 0)
-                        )
-                    Button("Browse") { if let url = selectFile(["py"]) { draftProfile.scriptPath = url.path } }
-                }
-            }
+            ProfileFormFields(
+                name: $draftProfile.name,
+                pythonPath: $draftProfile.pythonPath,
+                scriptPath: $draftProfile.scriptPath,
+                attemptedSubmit: attemptedSubmit,
+                namePlaceholder: "Name"
+            )
             
             Divider()
             
@@ -785,12 +774,5 @@ struct EditProfileView: View {
         }
         .padding()
         .frame(width: 500, height: 350)
-    }
-    
-    func selectFile(_ types: [String]? = nil) -> URL? {
-        let dialog = NSOpenPanel()
-        dialog.canChooseFiles = true
-        if let types = types { dialog.allowedContentTypes = types.compactMap { UTType(filenameExtension: $0) } }
-        return dialog.runModal() == .OK ? dialog.url : nil
     }
 }
