@@ -208,6 +208,9 @@ struct TerminalSessionView: View {
     var onClose: () -> Void
     @StateObject private var engine = ScriptEngine()
     @State private var userInput = ""
+    @State private var commandHistory: [String] = []
+    @State private var historyIndex: Int? = nil
+    @State private var draftInput = ""
     @FocusState private var isInputFocused: Bool
     @State private var showSettings = false
     private let bottomID = "BottomAnchor"
@@ -312,6 +315,12 @@ struct TerminalSessionView: View {
                         // Otherwise, send the command and block the new line
                         submitCommand()
                         return .handled
+                    }
+                    .onKeyPress(.upArrow) {
+                        navigateHistory(direction: -1)
+                    }
+                    .onKeyPress(.downArrow) {
+                        navigateHistory(direction: 1)
                     }
                     .frame(minHeight: 24)
                 
@@ -445,8 +454,42 @@ struct TerminalSessionView: View {
         engine.isRunning
     }
     
+    private func navigateHistory(direction: Int) -> KeyPress.Result {
+        guard !userInput.contains("\n"), !commandHistory.isEmpty else {
+            return .ignored
+        }
+        
+        if direction < 0 {
+            if let current = historyIndex {
+                guard current > 0 else { return .handled }
+                historyIndex = current - 1
+                userInput = commandHistory[current - 1]
+            } else {
+                draftInput = userInput
+                historyIndex = commandHistory.count - 1
+                userInput = commandHistory[commandHistory.count - 1]
+            }
+            return .handled
+        } else {
+            guard let current = historyIndex else { return .ignored }
+            if current < commandHistory.count - 1 {
+                historyIndex = current + 1
+                userInput = commandHistory[current + 1]
+            } else {
+                historyIndex = nil
+                userInput = draftInput
+            }
+            return .handled
+        }
+    }
+    
     private func submitCommand() {
         guard canSubmit else { return }
+        if !userInput.isEmpty && commandHistory.last != userInput {
+            commandHistory.append(userInput)
+        }
+        historyIndex = nil
+        draftInput = ""
         engine.sendInput(userInput)
         userInput = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
