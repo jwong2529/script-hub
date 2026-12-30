@@ -645,22 +645,44 @@ struct AddProfileView: View {
     
     func detectPythonPath(near scriptURL: URL) -> String? {
         let fm = FileManager.default
-        let scriptDir = scriptURL.deletingLastPathComponent()
-        let searchDirs = [scriptDir, scriptDir.deletingLastPathComponent()]
-        let candidates = [
-            "venv/bin/python3",
-            "venv/bin/python",
-            ".venv/bin/python3",
-            ".venv/bin/python"
-        ]
-        for dir in searchDirs {
-            for relative in candidates {
-                let candidate = dir.appendingPathComponent(relative).path
-                if fm.isExecutableFile(atPath: candidate) {
-                    return candidate
+        let commonNames = ["venv", ".venv", "env", ".env"]
+        let pythonBins = ["bin/python3", "bin/python"]
+        
+        var currentDir = scriptURL.deletingLastPathComponent()
+        for _ in 0..<4 {
+            for name in commonNames {
+                for bin in pythonBins {
+                    let candidate = currentDir.appendingPathComponent(name).appendingPathComponent(bin).path
+                    if fm.isExecutableFile(atPath: candidate) {
+                        return candidate
+                    }
                 }
             }
+            
+            if let children = try? fm.contentsOfDirectory(
+                at: currentDir,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: []
+            ) {
+                for child in children {
+                    let isDir = (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                    guard isDir else { continue }
+                    let cfgPath = child.appendingPathComponent("pyvenv.cfg").path
+                    guard fm.fileExists(atPath: cfgPath) else { continue }
+                    for bin in pythonBins {
+                        let candidate = child.appendingPathComponent(bin).path
+                        if fm.isExecutableFile(atPath: candidate) {
+                            return candidate
+                        }
+                    }
+                }
+            }
+            
+            let parent = currentDir.deletingLastPathComponent()
+            if parent.path == currentDir.path { break }
+            currentDir = parent
         }
+        
         return nil
     }
     
