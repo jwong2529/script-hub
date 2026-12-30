@@ -221,6 +221,7 @@ struct TerminalSessionView: View {
     @FocusState private var isInputFocused: Bool
     @State private var showSettings = false
     @State private var didCopyLog = false
+    @State private var copyResetWorkItem: DispatchWorkItem?
     private let bottomID = "BottomAnchor"
     @AppStorage("terminalFontSize") private var fontSize: Double = 12.0
     
@@ -489,9 +490,12 @@ struct TerminalSessionView: View {
         NSPasteboard.general.setString(plainText, forType: .string)
         
         didCopyLog = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        copyResetWorkItem?.cancel()
+        let workItem = DispatchWorkItem {
             didCopyLog = false
         }
+        copyResetWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: workItem)
     }
     
     private func navigateHistory(direction: Int) -> KeyPress.Result {
