@@ -726,7 +726,7 @@ struct EditProfileView: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center) {
                 Text("Edit Tool")
                     .font(.title2.weight(.bold))
@@ -773,6 +773,7 @@ struct EditProfileView: View {
             }
         }
         .padding()
-        .frame(width: 500, height: 350)
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
