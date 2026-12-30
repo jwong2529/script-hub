@@ -236,6 +236,7 @@ struct TerminalSessionView: View {
                                         Spacer()
                                         Text(message.text)
                                             .font(.system(size: fontSize, weight: .regular, design: .monospaced))
+                                            .foregroundColor(.white)
                                             .padding(8)
                                             .background(Color.blue)
                                             .cornerRadius(8)
