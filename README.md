@@ -27,6 +27,21 @@ It allows you to run scripts in a clean GUI without needing to open the Terminal
 
 ---
 
+## Installation
+
+Pre-built releases aren't notarized by Apple (no paid Developer ID certificate), so macOS will block the app the first time you try to open it.
+
+1. Download the latest release `.zip` (or `.dmg`) and move **Script Hub.app** into your **Applications** folder.
+2. Try to open **Script Hub** once—macOS will show a warning that it can't verify the app. Click **Done** (or **Cancel**).
+3. Open **System Settings → Privacy & Security**, scroll down to the **Security** section, and click **Open Anyway** next to the Script Hub message.
+4. Confirm by clicking **Open Anyway** again and entering your password if prompted.
+
+You only need to do this once per release.
+
+*(Alternative via Terminal if the button doesn't appear: run `xattr -cr "/Applications/Script Hub.app"` after moving it to Applications.)*
+
+---
+
 ## Setup Instructions
 
 1.  Click the **+ (Plus)** button in the top toolbar.
