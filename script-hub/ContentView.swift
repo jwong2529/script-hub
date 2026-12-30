@@ -226,6 +226,30 @@ struct TerminalSessionView: View {
             
             Divider()
             
+            if let configError = engine.configError {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(.red)
+                    Text(configError)
+                        .font(.subheadline)
+                        .foregroundColor(.primary)
+                        .textSelection(.enabled)
+                    Spacer()
+                    Button(action: { engine.configError = nil }) {
+                        Image(systemName: "xmark")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Dismiss error")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Color.red.opacity(0.1))
+                
+                Divider()
+            }
+            
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
