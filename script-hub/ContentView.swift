@@ -418,8 +418,14 @@ struct TerminalSessionView: View {
                             Circle().fill(Color.gray).frame(width: 8, height: 8)
                         }
                         
-                        Button(compact ? "" : "Start") {
+                        Button {
                             startEngine()
+                        } label: {
+                            if compact {
+                                Image(systemName: "play.fill")
+                            } else {
+                                Text("Start")
+                            }
                         }
                         .buttonStyle(.bordered)
                         .controlSize(compact ? .small : .regular)
