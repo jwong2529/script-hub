@@ -43,44 +43,10 @@ struct ContentView: View {
     
     var sidebarView: some View {
         List(selection: $selectedProfileId) {
-            
             if !favorites.isEmpty && searchText.isEmpty {
-                Section("Favorites") {
-                    ForEach(favorites) { profile in
-                        NavigationLink(value: "fav_" + profile.id.uuidString) {
-                            HStack {
-                                Label(profile.name, systemImage: "star.fill")
-                                    .foregroundColor(Theme.Colors.favorite)
-                            }
-                        }
-                        .contextMenu {
-                            profileContextMenu(for: profile)
-                        }
-                    }
-                }
+                favoritesSection
             }
-            Section("My Tools") {
-                ForEach(filteredProfiles) { profile in
-                    NavigationLink(value: profile.id.uuidString) {
-                        HStack {
-                            Label(profile.name, systemImage: "applescript")
-                            
-                            Spacer()
-                        
-                            if profile.isFavorite {
-                                Image(systemName: "star.fill")
-                                    .font(.caption2)
-                                    .foregroundColor(Theme.Colors.favorite)
-                            }
-                        }
-                    }
-                    .contextMenu {
-                        profileContextMenu(for: profile)
-                    }
-                }
-                .onDelete(perform: deleteProfile)
-                .onMove(perform: moveAction)
-            }
+            myToolsSection
         }
         .navigationSplitViewColumnWidth(min: Theme.Size.sidebarMinWidth, ideal: Theme.Size.sidebarIdealWidth)
         .toolbar {
@@ -91,6 +57,45 @@ struct ContentView: View {
             }
         }
         .searchable(text: $searchText, placement: .sidebar, prompt: "Search tools")
+    }
+    
+    private var favoritesSection: some View {
+        Section("Favorites") {
+            ForEach(favorites) { profile in
+                NavigationLink(value: "fav_" + profile.id.uuidString) {
+                    Label(profile.name, systemImage: "star.fill")
+                        .foregroundColor(Theme.Colors.favorite)
+                }
+                .contextMenu {
+                    profileContextMenu(for: profile)
+                }
+            }
+        }
+    }
+    
+    private var myToolsSection: some View {
+        Section("My Tools") {
+            ForEach(filteredProfiles) { profile in
+                NavigationLink(value: profile.id.uuidString) {
+                    HStack {
+                        Label(profile.name, systemImage: "applescript")
+                        
+                        Spacer()
+                        
+                        if profile.isFavorite {
+                            Image(systemName: "star.fill")
+                                .font(.caption2)
+                                .foregroundColor(Theme.Colors.favorite)
+                        }
+                    }
+                }
+                .contextMenu {
+                    profileContextMenu(for: profile)
+                }
+            }
+            .onDelete(perform: deleteProfile)
+            .onMove(perform: moveAction)
+        }
     }
 
     var body: some View {
