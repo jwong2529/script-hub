@@ -119,8 +119,7 @@ struct ContentView: View {
                 TerminalSessionView(
                     profile: $profiles[index],
                     onDelete: {
-                        profiles.remove(at: index)
-                        selectedProfileId = nil
+                        deleteProfileById(uuid)
                     },
                     onClose: {
                         selectedProfileId = nil
