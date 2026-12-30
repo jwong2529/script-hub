@@ -12,11 +12,11 @@ struct AnsiText: View {
     let fontSize: Double
     
     var body: some View {
-        Text(parseAnsiToAttributedString(text))
+        Text(Self.parseAnsi(text, fontSize: fontSize))
             .textSelection(.enabled)
     }
     
-    private func parseAnsiToAttributedString(_ input: String) -> AttributedString {
+    static func parseAnsi(_ input: String, fontSize: Double) -> AttributedString {
         var finalString = AttributedString("")
         
         let standardFont = Font.system(size: fontSize, weight: .regular, design: .monospaced)
@@ -36,48 +36,63 @@ struct AnsiText: View {
                 continue
             }
             
-            if let mIndex = segment.firstIndex(of: "m") {
-                let codeString = String(segment[..<mIndex])
-                let content = String(segment[segment.index(after: mIndex)...])
-                
-                // Specific codes: 94(Blue), 92(Green), 93(Yellow), 91(Red), 90(Gray)
-                
-                switch codeString {
-                case "0": // RESET
-                    currentContainer = AttributeContainer()
-                    currentContainer.foregroundColor = .primary
-                    currentContainer.font = standardFont // Reset to custom size
-                    
-                case "1": // BOLD
-                    currentContainer.font = boldFont
-                    
-                case "31", "91": // RED
-                    currentContainer.foregroundColor = .red
-                case "32", "92": // GREEN
-                    currentContainer.foregroundColor = .green
-                case "33", "93": // YELLOW
-                    currentContainer.foregroundColor = .yellow
-                case "34", "94": // BLUE
-                    currentContainer.foregroundColor = .blue
-                case "30", "90": // GRAY
-                    currentContainer.foregroundColor = .gray
-                case "39": // Default FG
-                    currentContainer.foregroundColor = .primary
-                    
-                default:
-                    break // Ignore unknown codes
-                }
-                
-                var styledSub = AttributedString(content)
-                styledSub.mergeAttributes(currentContainer)
-                finalString.append(styledSub)
-                
-            } else {
-                // If parsing failed, just append with current attributes
+            guard let finalIndex = segment.firstIndex(where: { char in
+                guard let ascii = char.asciiValue else { return false }
+                return (0x40...0x7E).contains(ascii)
+            }) else {
                 var rawChunk = AttributedString(segment)
                 rawChunk.mergeAttributes(currentContainer)
                 finalString.append(rawChunk)
+                continue
             }
+            
+            let finalChar = segment[finalIndex]
+            let codeString = String(segment[..<finalIndex])
+            let content = String(segment[segment.index(after: finalIndex)...])
+            
+            if finalChar == "m" {
+                let codes = codeString.isEmpty ? ["0"] : codeString.components(separatedBy: ";")
+                for code in codes {
+                    switch code {
+                    case "0", "":
+                        currentContainer = AttributeContainer()
+                        currentContainer.foregroundColor = .primary
+                        currentContainer.font = standardFont
+                    case "1":
+                        currentContainer.font = boldFont
+                    case "2":
+                        currentContainer.foregroundColor = .secondary
+                    case "4":
+                        currentContainer.underlineStyle = .single
+                    case "22":
+                        currentContainer.font = standardFont
+                    case "24":
+                        currentContainer.underlineStyle = nil
+                    case "30", "90":
+                        currentContainer.foregroundColor = .gray
+                    case "31", "91":
+                        currentContainer.foregroundColor = .red
+                    case "32", "92":
+                        currentContainer.foregroundColor = .green
+                    case "33", "93":
+                        currentContainer.foregroundColor = .yellow
+                    case "34", "94":
+                        currentContainer.foregroundColor = .blue
+                    case "35", "95":
+                        currentContainer.foregroundColor = .purple
+                    case "36", "96":
+                        currentContainer.foregroundColor = .cyan
+                    case "37", "97", "39":
+                        currentContainer.foregroundColor = .primary
+                    default:
+                        break
+                    }
+                }
+            }
+            
+            var styledSub = AttributedString(content)
+            styledSub.mergeAttributes(currentContainer)
+            finalString.append(styledSub)
         }
         
         return finalString
